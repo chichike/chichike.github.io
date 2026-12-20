@@ -28,7 +28,7 @@ int main(void) {
 
 - 在 `public/images/` 放文章插图，用 `![图注](../public/images/文件名.webp)` 引用。支持 PNG、JPG、GIF、WebP 和 AVIF。
 - 用 `[另一篇](./other.md)` 引用同目录文章。二级和三级标题会生成目录，多段代码分别支持复制。
-- 修改 `site.json` 调整昵称和联系链接。头像在 `public/avatar.jpg`。
+- 修改 `site.json` 中的 `name` 调整昵称，`bio` 调整封面签名。GitHub、Bilibili、QQ 和邮箱只在最后一屏「关于」展示。头像在 `public/avatar.jpg`。
 - 这是公开仓库，所有提交记录都可被看到。私人草稿和图片请放在本机 `drafts/` 或仓库以外。即使写了 `draft: true`，也只会阻止它进入站点，提交到 GitHub 仍会公开源码。
 
 ## 本地运行
@@ -44,6 +44,6 @@ npm run preview
 
 ## 自动部署
 
-工作流定义在 [pages.yml](.github/workflows/pages.yml)。在 [Pages 设置](https://github.com/chichike/chichike.github.io/settings/pages) 的 **Build and deployment → Source** 选择 **GitHub Actions**。提交到 `main` 后可在 [Actions](https://github.com/chichike/chichike.github.io/actions) 查看构建与部署结果，或手动运行 **Publish CHIKE**。只有 `dist/` 会作为站点发布。
+[博客首页](https://chichike.github.io/) 通过 [pages.yml](.github/workflows/pages.yml) 自动发布。[Pages 设置](https://github.com/chichike/chichike.github.io/settings/pages) 的 **Build and deployment → Source** 已选择 **GitHub Actions**。提交到 `main` 后可在 [Actions](https://github.com/chichike/chichike.github.io/actions) 查看构建与部署结果，或手动运行 **Publish CHIKE**。工作流检查封面、联系方式和文章文件后，只发布 `dist/`。
 
 [GitHub Pages 自定义工作流](https://docs.github.com/zh/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
