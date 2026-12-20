@@ -27,8 +27,9 @@ function readProfile() {
 function template(render, page, js, css) {
   const { article, profile } = page;
   const prefix = article ? "../" : "./";
-  const title = escape(article ? article.title + " · " + profile.name : profile.name);
-  const description = escape(article ? article.category + " · " + article.title : profile.bio || profile.name + " · 代码笔记");
+  const title = escape(article ? article.title + " · " + profile.name : (page.archive ? "归档 · " : "") + profile.name);
+  const description = escape(article ? article.category + " · " + article.title :
+    page.archive ? profile.name + " · 按年月浏览全部文章" : profile.bio || profile.name + " · 代码笔记");
   // HTML already contains the complete article. Only metadata is needed for hydration.
   const data = JSON.stringify(page, (key, value) => key === "html" ? undefined : value)
     .replaceAll("<", "\\u003c");
@@ -96,6 +97,7 @@ export async function buildSite({ demo = false } = {}) {
     writeFileSync(join(dir, searchFile), search);
     const page = { profile, posts, searchFile, demo };
     writeFileSync(join(dir, "index.html"), template(render, page, js, css));
+    writeFileSync(join(dir, "archive.html"), template(render, { ...page, archive: true }, js, css));
     for (const { entry, html, headings, body, images } of entries) {
       for (const key of images) copyImage(key, dir);
       const data = { ...page, article: { ...entry, html, headings } };

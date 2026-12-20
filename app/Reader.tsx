@@ -52,8 +52,8 @@ export function Reader({ article }: { article: Article }) {
   const details = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     try {
-      setFromArchive(sessionStorage.getItem("chike-origin") === "archive" &&
-        !!document.referrer && new URL(document.referrer).origin === location.origin);
+      const source = new URL(document.referrer);
+      setFromArchive(source.origin === location.origin && source.pathname.endsWith("/archive.html"));
     } catch {}
     const read = () => setProgress(Math.min(1, Math.max(0, scrollY /
       Math.max(1, document.documentElement.scrollHeight - innerHeight))));
@@ -70,7 +70,7 @@ export function Reader({ article }: { article: Article }) {
     <article className="read sheet">
       <div className="progress" style={{ transform: "scaleX(" + progress + ")" }} />
       <div className="reading-tools">
-        <a href={fromArchive ? "../index.html#/archive" : "../index.html#/posts"}>
+        <a href={fromArchive ? "../archive.html#month-" + article.date.slice(0, 7) : "../index.html#/posts"}>
           <ArrowLeft />{fromArchive ? "归档" : "文章"}
         </a>
       </div>
@@ -93,7 +93,7 @@ export function Reader({ article }: { article: Article }) {
       )}
       <Body html={article.html} />
       <div className="after">
-        <a href="../index.html#/archive"><Archive />按月归档</a>
+        <a href={"../archive.html#month-" + article.date.slice(0, 7)}><Archive />按月归档</a>
         <a href={"./" + encodeURIComponent(article.id) + ".md"} download={article.id + ".md"}>
           <Download />导出文章
         </a>

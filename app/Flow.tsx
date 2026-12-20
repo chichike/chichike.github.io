@@ -1,18 +1,16 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { articleUrl, type Entry } from "./book";
-import { Empty } from "./Reader";
 
 export const chapters = [
   ["home", "首页"],
   ["posts", "文章"],
-  ["archive", "归档"],
   ["about", "关于"],
 ] as const;
-export const indexOfChapter = (key: string) =>
+const last = chapters.length - 1;
+const indexOfChapter = (key: string) =>
   chapters.findIndex(([id]) => id === key);
-export function scrollToChapter(id: string, animate = true) {
+function scrollToChapter(id: string, animate = true) {
   const target = document.getElementById(id);
   if (!target) return;
   const smooth =
@@ -26,7 +24,7 @@ const matchSection = () => location.hash.replace(/^#\/?/, "") || "home";
 
 // Native scrolling stays available for touch, the scrollbar and oversized sections.
 // A discrete wheel gesture advances a single chapter, including trackpad momentum.
-export function useChapters(visible: boolean, route: string) {
+export function useChapters(visible: boolean) {
   const [active, setActive] = useState("home");
 
   useEffect(() => {
@@ -72,37 +70,37 @@ export function useChapters(visible: boolean, route: string) {
       if (!live || !positions.length) return;
       const y = Math.max(0, scrollY);
       let i = 0;
-      while (i < 3 && y >= tops[i + 1] - 1) i++;
+      while (i < last && y >= tops[i + 1] - 1) i++;
       const delta = y - tops[i];
-      const distance = i < 3 ? tops[i + 1] - tops[i] : blocks[i].offsetHeight;
+      const distance = i < last ? tops[i + 1] - tops[i] : blocks[i].offsetHeight;
       const h = Math.min(distance, innerHeight);
       const extra = Math.max(0, distance - h);
-      const blend = i === 3 ? 0 : Math.max(0, Math.min(1, (delta - extra) / h));
+      const blend = i === last ? 0 : Math.max(0, Math.min(1, (delta - extra) / h));
       const nearest = blend > 0.47 ? i + 1 : i;
       const t = reduce.matches
         ? Number(blend > 0.47)
         : blend * blend * (3 - 2 * blend);
-      const start = positions[i],
-        end = positions[Math.min(i + 1, 3)];
+      const next = Math.min(i + 1, last);
+      const start = positions[i], end = positions[next];
       const lerp = (a: number, b: number) => a + (b - a) * t;
-      const angle = [5, 87, 184, 288];
+      const angle = [5, 82, 168];
+      // The middle pose stays anchored to the viewport even on long lists.
+      const backdrop = lerp(Number(i === 1), Number(next === 1));
       const x = lerp(start.x, end.x),
-        top = lerp(start.y - Math.min(delta, extra), end.y);
-      const transfer = 4 * t * (1 - t);
-      const scale =
-        (lerp(start.side, end.side) / Math.max(1, stage.clientWidth)) *
-        (1 - 0.45 * transfer);
+        top = lerp(start.y - (i === 1 ? 0 : Math.min(delta, extra)), end.y);
+      const scale = lerp(start.side, end.side) / Math.max(1, stage.clientWidth);
       stage.style.transform =
         "translate3d(" +
         x +
         "px," +
         top +
         "px,0) translate(-50%,-50%) rotate(" +
-        lerp(angle[i], angle[Math.min(i + 1, 3)]) +
+        lerp(angle[i], angle[next]) +
         "deg) scale(" +
         scale +
         ")";
-      stage.style.opacity = String(1 - 0.66 * transfer);
+      stage.style.opacity = String(0.085 + 0.915 * (1 - backdrop) ** 3);
+      stage.style.setProperty("--backdrop", String(backdrop));
       if (painted !== nearest) {
         painted = nearest;
         setActive(chapters[nearest][0]);
@@ -115,23 +113,49 @@ export function useChapters(visible: boolean, route: string) {
           tracking = 0;
           draw();
         });
+      settle();
+    }
+    function settle() {
       clearTimeout(timer);
       timer = setTimeout(() => {
+        document.documentElement.classList.remove("chapter-jump");
         if (!live || init || painted < 0 || indexOfChapter(matchSection()) < 0)
           return;
 
         const id = chapters[painted][0];
         if (matchSection() !== id) {
-          history.replaceState(null, "", "#/" + id);
+          history.replaceState(history.state, "", "#/" + id);
         }
       }, 170);
     }
     const navigate = (n: number) => {
-      const j = Math.min(3, Math.max(0, n));
-      if (n !== j) return;
+      if (n < 0 || n > last) return;
       lastJump = performance.now();
-      scrollToChapter(chapters[j][0]);
+      if (Math.abs(painted - n) > 1)
+        document.documentElement.classList.add("chapter-jump");
+      scrollToChapter(chapters[n][0]);
+      settle();
     };
+    // Scrolling updates the URL with replaceState, which never fires hashchange.
+    // Go to the requested section on every activation, even for a repeated hash.
+    function follow(e: MouseEvent) {
+      if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      const link = e.target instanceof Element ? e.target.closest("a") : null;
+      const hash = link?.getAttribute("href");
+      if (!hash?.startsWith("#/") || link?.target || link?.hasAttribute("download")) return;
+      const index = indexOfChapter(hash.slice(2));
+      if (index < 0) return;
+      e.preventDefault();
+      if (location.hash !== hash) history.pushState(null, "", hash);
+      navigate(index);
+    }
+    function followHistory() {
+      if (matchSection() === "archive") {
+        location.replace("./archive.html");
+        return;
+      }
+      navigate(indexOfChapter(matchSection()));
+    }
     function wheel(e: WheelEvent) {
       if (
         e.ctrlKey ||
@@ -193,12 +217,12 @@ export function useChapters(visible: boolean, route: string) {
       const cur = Math.max(0, painted);
       let index = -1;
       if (e.key === "Home") index = 0;
-      else if (e.key === "End") index = 3;
+      else if (e.key === "End") index = last;
       else if (blocks[cur].offsetHeight <= innerHeight + 3) {
         if (e.key === "PageDown" || e.key === "ArrowDown") index = cur + 1;
         if (e.key === "PageUp" || e.key === "ArrowUp") index = cur - 1;
       }
-      if (index >= 0 && index < 4) {
+      if (index >= 0 && index <= last) {
         e.preventDefault();
         navigate(index);
       }
@@ -220,7 +244,7 @@ export function useChapters(visible: boolean, route: string) {
     blocks.forEach((b) => resizeObserver.observe(b));
     anchors.forEach((a) => resizeObserver.observe(a));
     body
-      .querySelectorAll(".hero-grid,.post-content,.archive-grid,.profile-grid")
+      .querySelectorAll(".hero-grid,.post-content,.profile-grid")
       .forEach((el) => resizeObserver.observe(el));
     const touch = () =>
       document.documentElement.classList.toggle(
@@ -228,6 +252,8 @@ export function useChapters(visible: boolean, route: string) {
         small.matches && !reduce.matches,
       );
     touch();
+    body.addEventListener("click", follow);
+    window.addEventListener("hashchange", followHistory);
     initialFrame = requestAnimationFrame(() => {
       if (!live) return;
       read();
@@ -254,7 +280,9 @@ export function useChapters(visible: boolean, route: string) {
       cancelAnimationFrame(initialFrame);
       clearTimeout(timer);
       resizeObserver.disconnect();
-      document.documentElement.classList.remove("snap-touch");
+      document.documentElement.classList.remove("snap-touch", "chapter-jump");
+      body.removeEventListener("click", follow);
+      window.removeEventListener("hashchange", followHistory);
       window.removeEventListener("resize", resize);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("wheel", wheel);
@@ -262,17 +290,7 @@ export function useChapters(visible: boolean, route: string) {
       reduce.removeEventListener("change", touch);
     };
   }, [visible]);
-  useEffect(() => {
-    if (!visible) return;
-    const jump = requestAnimationFrame(() => {
-      if (matchSection() === route) scrollToChapter(route, true);
-    });
-    return () => cancelAnimationFrame(jump);
-  }, [visible, route]);
-  function go(key: string) {
-    if (visible && route === key) scrollToChapter(key);
-  }
-  return { active, go };
+  return active;
 }
 
 export function PageLinks({
@@ -305,80 +323,5 @@ export function PageLinks({
         <ChevronRight />
       </button>
     </div>
-  );
-}
-
-type ArchiveLocation = { month: string; page: number };
-export function ArchiveIndex({
-  posts,
-  location,
-  onSelect,
-}: {
-  posts: Entry[];
-  location: ArchiveLocation;
-  onSelect: (value: ArchiveLocation) => void;
-}) {
-  const grouped = new Map<string, Entry[]>();
-  for (const p of posts) {
-    const key = p.date.slice(0, 7);
-    if (!grouped.has(key)) grouped.set(key, []);
-    grouped.get(key)!.push(p);
-  }
-  const months = [...grouped.keys()];
-  const { month, page } = location;
-  const chosen = months.includes(month) ? month : months[0];
-  const list = grouped.get(chosen) || [];
-  const current = Math.max(0, Math.min(page, Math.ceil(list.length / 6) - 1));
-  return (
-    <section
-      id="archive"
-      className="chapter archive"
-      aria-labelledby="archive-title"
-    >
-      <div className="archive-grid">
-        <div className="archive-art">
-          <div data-anchor="" className="art-spot" />
-          <h2 id="archive-title">
-            归档
-            <span className="dot" />
-          </h2>
-        </div>
-        <div className="archive-content">
-          {months.length ? (
-            <>
-              <div className="calendar-tabs" aria-label="按月份浏览">
-                {months.map((m) => (
-                  <button
-                    key={m}
-                    aria-pressed={m === chosen}
-                    onClick={() => {
-                      onSelect({ month: m, page: 0 });
-                    }}
-                  >
-                    {m.replace("-", ".")}
-                    <small>{grouped.get(m)?.length}</small>
-                  </button>
-                ))}
-              </div>
-              <div className="timeline">
-                {list.slice(current * 6, current * 6 + 6).map((p) => (
-                  <a key={p.id} href={articleUrl(p.id)}>
-                    <time dateTime={p.date}>{p.date.slice(-2)}</time>
-                    <strong>{p.title}</strong>
-                  </a>
-                ))}
-              </div>
-              <PageLinks
-                current={current}
-                count={Math.ceil(list.length / 6)}
-                select={(page) => onSelect({ month: chosen, page })}
-              />
-            </>
-          ) : (
-            <Empty text="暂无归档" />
-          )}
-        </div>
-      </div>
-    </section>
   );
 }

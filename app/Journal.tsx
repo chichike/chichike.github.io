@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Menu, Search, X } from "lucide-react";
+import { ArrowUpRight, Menu, Search, X } from "lucide-react";
 import { Appearance, useAppearance } from "./Appearance";
 import { articleUrl, type Entry, type Page } from "./book";
-import { ArchiveIndex, chapters, indexOfChapter, PageLinks, scrollToChapter, useChapters } from "./Flow";
+import { chapters, PageLinks, useChapters } from "./Flow";
+import Archive from "./Archive";
 import { Landing, Mark, Opening, Personal } from "./Identity";
 import Knot from "./Knot";
 import { Empty, Reader } from "./Reader";
@@ -88,10 +89,11 @@ function PostList({ posts }: { posts: Entry[] }) {
   const size = 5;
   return (
     <section id="posts" className="chapter latest" aria-label="文章">
+      <div className="post-knot" data-anchor="" aria-hidden="true" />
       <div className="post-content">
         <div className="post-heading">
           <h2>文章<span className="dot" /></h2>
-          <div className="post-knot" data-anchor="" aria-hidden="true" />
+          <a className="all-posts" href="./archive.html">全部归档<ArrowUpRight /></a>
         </div>
         {posts.length > 0 && (
           <div className="categories" aria-label="文章分类">
@@ -122,26 +124,17 @@ function PostList({ posts }: { posts: Entry[] }) {
   );
 }
 
-export default function Journal({ profile, posts, article, searchFile, demo }: Page) {
-  const [route, setRoute] = useState("home");
+export default function Journal({ profile, posts, article, archive, searchFile, demo }: Page) {
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState(false);
-  const [archiveLocation, setArchiveLocation] = useState({ month: "", page: 0 });
   const appearance = useAppearance();
-  const { active: chapter, go: jump } = useChapters(!article, route);
-  const active = article ? "posts" : chapter;
+  const front = !archive && !article;
+  const chapter = useChapters(front);
+  const active = archive ? "archive" : article ? "posts" : chapter;
   const base = article ? "../" : "./";
-  const chapterHref = (key: string) => (article ? "../index.html" : "") + "#/" + key;
-  function go(key: string) {
-    setMenu(false);
-    if (article) return;
-    if (location.hash === "#/" + key) scrollToChapter(key);
-    else jump(key);
-  }
+  const chapterHref = (key: string) => (front ? "" : base + "index.html") + "#/" + key;
   useEffect(() => {
     const sync = () => {
-      const key = location.hash.replace(/^#\/?/, "");
-      if (!article) setRoute(indexOfChapter(key) >= 0 ? key : "home");
       setSearch(false);
       setMenu(false);
     };
@@ -160,18 +153,12 @@ export default function Journal({ profile, posts, article, searchFile, demo }: P
       window.removeEventListener("hashchange", sync);
       window.removeEventListener("keydown", keys);
     };
-  }, [article]);
+  }, []);
   return (
-    <div className={"journal " + (article ? "inner" : "front")}
-      onClickCapture={e => {
-        if (!article && e.target instanceof Element && e.target.closest("a[href*='posts/']")) {
-          try { sessionStorage.setItem("chike-origin", e.target.closest(".timeline") ? "archive" : "posts"); }
-          catch {}
-        }
-      }}>
-      {!article && <Opening name={profile.name} />}
+    <div className={"journal " + (front ? "front" : archive ? "inner collection" : "inner")}>
+      {front && <Opening name={profile.name} />}
       <div className="atmosphere" aria-hidden="true" />
-      {!article && (
+      {front && (
         <>
           <div className="floating-knot" aria-hidden="true">
             <Knot night={appearance.dark} />
@@ -179,24 +166,27 @@ export default function Journal({ profile, posts, article, searchFile, demo }: P
           <div className="page-rail" aria-label="浏览进度">
             {chapters.map(([key, label], i) => (
               <a key={key} title={label} aria-label={"前往" + label} href={chapterHref(key)}
-                aria-current={key === active ? "step" : undefined} onClick={() => go(key)}>
+                aria-current={key === active ? "step" : undefined} onClick={() => setMenu(false)}>
                 <span>{String(i + 1).padStart(2, "0")}</span><i />
               </a>
             ))}
           </div>
         </>
       )}
-      <div className={"mast" + (article ? " scrolled" : "")}>
+      <div className={"mast" + (front ? "" : " scrolled")}>
         <header className="bar wrap">
-          <a className="brand" href={chapterHref("home")} aria-label="回到博客首页" onClick={() => go("home")}>
+          <a className="brand" href={chapterHref("home")} aria-label="回到博客首页" onClick={() => setMenu(false)}>
             <Mark />
             {demo && <small>示例</small>}
           </a>
           <nav className={menu ? "open" : ""} aria-label="主导航">
             {chapters.map(([key, label]) => (
               <a key={key} href={chapterHref(key)} aria-current={key === active ? "page" : undefined}
-                onClick={() => go(key)}>{label}</a>
+                onClick={() => setMenu(false)}>{label}</a>
             ))}
+            <a className="archive-link" href={base + "archive.html"}
+               aria-current={active === "archive" ? "page" : undefined}
+               onClick={() => setMenu(false)}>归档<ArrowUpRight aria-hidden="true" /></a>
           </nav>
           <div className="tools">
             <button className="icon" aria-label="搜索文章" title="搜索文章 (Ctrl / ⌘ K)"
@@ -209,16 +199,15 @@ export default function Journal({ profile, posts, article, searchFile, demo }: P
         </header>
       </div>
       <main className="wrap" onClick={() => menu && setMenu(false)}>
-        {article ? <Reader article={article} /> : (
+        {article ? <Reader article={article} /> : archive ? <Archive posts={posts} night={appearance.dark} /> : (
           <>
             <Landing info={profile} />
             <PostList posts={posts} />
-            <ArchiveIndex posts={posts} location={archiveLocation} onSelect={setArchiveLocation} />
             <Personal info={profile} />
           </>
         )}
       </main>
-      {article && <footer className="wrap foot">
+      {!front && <footer className="wrap foot">
         <a href={chapterHref("home")}><Mark />{profile.name}</a>
         <a href={chapterHref("home")}>回到首页</a>
       </footer>}

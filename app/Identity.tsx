@@ -87,7 +87,7 @@ export function Opening({ name }: { name: string }) {
   useEffect(() => {
     if (
       matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      (location.hash && !/^#\/?home$/.test(location.hash))
+      location.hash
     ) {
       queueMicrotask(() => set(false));
       return;
@@ -153,14 +153,6 @@ export function Landing({ info }: { info: Profile }) {
       </div>
       <a
         href="#/posts"
-        onClick={() => {
-          if (location.hash === "#/posts")
-            document.getElementById("posts")?.scrollIntoView({
-              behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-                ? "instant"
-                : "smooth",
-            });
-        }}
         className="scroll-cue"
         aria-label="向下浏览文章"
       >

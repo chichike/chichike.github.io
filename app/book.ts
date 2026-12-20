@@ -25,6 +25,7 @@ export type Page = {
   profile: Profile;
   posts: Entry[];
   article?: Article;
+  archive?: boolean;
   searchFile: string;
   demo: boolean;
 };

@@ -29,7 +29,8 @@ export function serve(dir) {
 
 if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
   const demo = process.argv.includes("--demo");
-  const origin = "http://127.0.0.1:" + (demo ? 8790 : 8789) + "/";
+  const port = demo ? 8792 : 8791;
+  const origin = "http://127.0.0.1:" + port + "/";
   const dir = await buildSite({ demo });
   let timer, pending = Promise.resolve();
   for (const file of [demo ? "examples" : "posts", "app", "site.json", "public"]) {
@@ -45,7 +46,7 @@ if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
     console.error(e.code === "EADDRINUSE" ? "预览端口已占用，请先关闭旧窗口。" : e.message);
     process.exit(1);
   });
-  server.listen(demo ? 8790 : 8789, "127.0.0.1", () => {
+  server.listen(port, "127.0.0.1", () => {
     console.log(origin + "  保存后刷新，Ctrl+C 停止预览");
     if (process.argv.includes("--open") && process.platform === "win32") {
       spawn("rundll32.exe", ["url.dll,FileProtocolHandler", origin], { stdio:"ignore", windowsHide:true });

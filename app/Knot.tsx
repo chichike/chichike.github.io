@@ -54,6 +54,7 @@ export default function Knot({ night }: { night: boolean }) {
     if (!ctx) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const rings = mesh();
+    const stage = canvas.closest<HTMLElement>(".floating-knot");
     // Each link lights a lobe. QQ gives all three a shared accent.
     const emphasis = [0, 0, 0];
     const accents = ["#52dcff", "#ff82b0", "#ffc872"];
@@ -199,10 +200,11 @@ export default function Knot({ night }: { night: boolean }) {
     function tick(now: number) {
       if (!active || reduced.matches) return;
       if (now - last >= 40) {
-        elapsed += Math.min(60, now - last);
+        const backdrop = Number(stage?.style.getPropertyValue("--backdrop") || 0);
+        elapsed += Math.min(60, now - last) * (1 - 0.78 * backdrop);
         last = now;
-        dx += (targetX - dx) * 0.08;
-        dy += (targetY - dy) * 0.08;
+        dx += (targetX * (1 - backdrop) - dx) * 0.08;
+        dy += (targetY * (1 - backdrop) - dy) * 0.08;
         for (let k = 0; k < 3; k++)
           emphasis[k] += (Number(k === selected || selected === 3) - emphasis[k]) * 0.29;
         paint(elapsed / 1000);
