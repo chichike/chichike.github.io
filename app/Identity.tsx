@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Mail } from "lucide-react";
 import type { Profile } from "./book";
 
@@ -42,40 +42,46 @@ function BiliIcon() {
   );
 }
 
-export function Social({ info }: { info: Profile }) {
+function QQ({ number }: { number: string }) {
+  const [feedback, setFeedback] = useState("");
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  async function copy() {
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(number);
+      ok = true;
+    } catch {
+      const input = document.createElement("textarea");
+      input.value = number;
+      input.readOnly = true;
+      input.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+      document.body.append(input);
+      input.select();
+      try { ok = document.execCommand("copy"); } catch {}
+      input.remove();
+    }
+    if (!ok) {
+      window.prompt("复制 QQ 号", number);
+      return;
+    }
+    setFeedback("已复制 " + number);
+    clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setFeedback(""), 2100);
+  }
   return (
-    <div className="social" aria-label="联系方式">
-      {info.github && (
-        <a
-          data-lobe="0"
-          href={info.github}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <GitIcon />
-          GitHub
-        </a>
-      )}
-      {info.bilibili && (
-        <a
-          data-lobe="1"
-          href={info.bilibili}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <BiliIcon />
-          Bilibili
-        </a>
-      )}
-      {info.email && (
-        <a data-lobe="2" href={"mailto:" + info.email} title={info.email}>
-          <Mail />
-          Email
-        </a>
-      )}
-    </div>
+    <button type="button" className="qq" data-lobe="3" onClick={copy}
+      aria-label={"复制 QQ 号 " + number} title={"点击复制 QQ 号 " + number}>
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 1.7c-4.05 0-6.48 3.55-6.48 8.23 0 .37-.63 1.26-.48 2.26-1.6 2.04-2.72 5.55-1.8 6.2.45.34 1.4-.54 2.27-1.68.47 1.23 1.14 2.14 2.03 2.87-1.16.25-2.01.77-2.01 1.41 0 .92 1.68 1.39 3.68 1.39 1.25 0 2.22-.22 2.79-.59.57.37 1.54.59 2.79.59 2 0 3.68-.47 3.68-1.39 0-.64-.85-1.16-2.01-1.41.89-.73 1.56-1.64 2.03-2.87.87 1.14 1.82 2.02 2.27 1.68.92-.65-.2-4.16-1.8-6.2.15-1-.48-1.89-.48-2.26C18.48 5.25 16.05 1.7 12 1.7Z"/>
+      </svg>
+      <strong>QQ</strong>
+      <span>{number}</span>
+      <small className="copied" role="status">{feedback}</small>
+    </button>
   );
 }
+
 export function Opening({ name }: { name: string }) {
   const [show, set] = useState(true);
   useEffect(() => {
@@ -141,8 +147,7 @@ export function Landing({ info }: { info: Profile }) {
             {info.name}
             <span className="dot" aria-hidden="true" />
           </h1>
-          {info.bio && <p>{info.bio}</p>}
-          <Social info={info} />
+          {info.bio && <p className="motto" lang="de">{info.bio}</p>}
         </div>
         <div className="figure" data-anchor="" aria-hidden="true" />
       </div>
@@ -197,9 +202,8 @@ export function Personal({ info }: { info: Profile }) {
               <span className="dot" aria-hidden="true" />
             </h2>
           </div>
-          {info.bio && <p>{info.bio}</p>}
           {info.about && <p className="intro-text">{info.about}</p>}
-          <div className="contacts">
+          <div className="contacts" aria-label="联系方式">
             {info.github && (
               <a
                 data-lobe="0"
@@ -234,6 +238,7 @@ export function Personal({ info }: { info: Profile }) {
                 </span>
               </a>
             )}
+            {info.qq && <QQ number={info.qq} />}
             {info.email && (
               <a data-lobe="2" href={"mailto:" + info.email}>
                 <Mail />

@@ -12,6 +12,7 @@ export type Profile = {
   about: string;
   github?: string;
   bilibili?: string;
+  qq?: string;
   email?: string;
 };
 

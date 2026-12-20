@@ -54,7 +54,7 @@ export default function Knot({ night }: { night: boolean }) {
     if (!ctx) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const rings = mesh();
-    // Three equal spans correspond to the three social destinations.
+    // Each link lights a lobe. QQ gives all three a shared accent.
     const emphasis = [0, 0, 0];
     const accents = ["#52dcff", "#ff82b0", "#ffc872"];
     let selected = -1;
@@ -68,7 +68,7 @@ export default function Knot({ night }: { night: boolean }) {
       selected = next;
       if (reduced.matches) {
         emphasis.forEach((_, k) => {
-          emphasis[k] = Number(k === selected);
+          emphasis[k] = Number(k === selected || selected === 3);
         });
         paint(elapsed / 1000);
       }
@@ -175,7 +175,7 @@ export default function Knot({ night }: { night: boolean }) {
           );
         if (strength > 0.004) {
           ctx.globalAlpha = strength * 0.66;
-          ctx.fillStyle = accents[group];
+          ctx.fillStyle = selected === 3 ? "#56c6ff" : accents[group];
           ctx.fill();
           ctx.globalAlpha = 1;
         }
@@ -204,7 +204,7 @@ export default function Knot({ night }: { night: boolean }) {
         dx += (targetX - dx) * 0.08;
         dy += (targetY - dy) * 0.08;
         for (let k = 0; k < 3; k++)
-          emphasis[k] += (Number(k === selected) - emphasis[k]) * 0.29;
+          emphasis[k] += (Number(k === selected || selected === 3) - emphasis[k]) * 0.29;
         paint(elapsed / 1000);
       }
       frame = requestAnimationFrame(tick);

@@ -165,8 +165,6 @@ nav,
 .after > *,
 .modal-header,
 .search-field,
-.social,
-.social a,
 .snippet header,
 .snippet button {
   display: flex;
@@ -190,7 +188,6 @@ nav,
 .icon:hover,
 .foot a:hover,
 .nav-trigger:hover,
-.social a:hover,
 .portrait:hover,
 .reading-tools > *:hover,
 .after > *:hover,
@@ -403,39 +400,25 @@ nav a[aria-current]:after {
   border-radius: 50%;
   margin-left: 0.092em;
 }
-.signature > p,
+.motto {
+  margin-top: clamp(24px, 2.6vw, 40px);
+  font: italic 400 clamp(23px, 2.12vw, 34px) / 1.36 Georgia, "Times New Roman", serif;
+  letter-spacing: 0.005em;
+  color: var(--sub);
+  text-wrap: balance;
+}
+@media (max-width: 700px) {
+  .motto {
+    font-size: clamp(20px, 5.55vw, 27px);
+    margin-top: 19px;
+  }
+}
 .personal p {
   margin-top: 24px;
   max-width: 35em;
   font-size: 17px;
   color: var(--sub);
   overflow-wrap: anywhere;
-}
-.social {
-  flex-wrap: wrap;
-  margin-top: clamp(24px, 2.8vw, 42px);
-  gap: 8px clamp(26px, 2.6vw, 42px);
-}
-.social a {
-  gap: 9px;
-  font:
-    550 17px/1.25 "Segoe UI",
-    Arial,
-    sans-serif;
-  letter-spacing: -0.02em;
-  min-height: 40px;
-}
-.social svg {
-  width: 22px;
-  height: 22px;
-}
-.social .lucide {
-  width: 23px;
-  height: 23px;
-  stroke-width: 1.95;
-}
-.social a:hover {
-  transform: translateY(-2px);
 }
 .figure {
   width: min(111%, 69svh, 700px);
@@ -864,12 +847,6 @@ textarea {
   .signature h1 {
     font-size: 11.45vw;
   }
-  .social {
-    gap: 6px 24px;
-  }
-  .social a {
-    font-size: 16px;
-  }
   .figure {
     width: 108%;
   }
@@ -877,18 +854,6 @@ textarea {
 @media (max-width: 810px) {
   .journal {
     --nav: 76px;
-  }
-  .social {
-    gap: 6px 18px;
-  }
-  .social a {
-    font-size: 15px;
-    gap: 7px;
-  }
-  .social svg,
-  .social .lucide {
-    width: 20px;
-    height: 20px;
   }
   .categories {
     gap: 4px 16px;
@@ -986,14 +951,6 @@ textarea {
     padding: 2px;
     margin-bottom: 18px;
   }
-  .social {
-    margin-top: 18px;
-    gap: 8px 26px;
-    justify-content: center;
-  }
-  .social a {
-    font-size: 15px;
-  }
   .figure {
     width: min(89vw, 42svh);
     min-width: 235px;
@@ -1062,12 +1019,6 @@ textarea {
   }
 }
 @media (max-width: 390px) {
-  .social {
-    gap: 4px 17px;
-  }
-  .social a {
-    font-size: 14px;
-  }
   .modal-body {
     padding: 14px 15px 0;
   }
@@ -1086,9 +1037,6 @@ textarea {
   }
   .signature h1 {
     font-size: min(10vw, 20svh);
-  }
-  .social {
-    margin-top: 16px;
   }
   .scroll-cue {
     bottom: 1%;
@@ -1487,7 +1435,7 @@ html.snap-touch {
   margin-top: 40px;
   border-top: 1px solid var(--line);
 }
-.contacts a {
+.contacts :is(a, .qq) {
   display: grid;
   align-items: center;
   grid-template-columns: 24px auto 1fr;
@@ -1495,11 +1443,11 @@ html.snap-touch {
   border-bottom: 1px solid var(--line);
   padding: 21px 2px;
 }
-.contacts a:hover,
+.contacts :is(a, .qq):hover,
 .end-line a:hover {
   color: var(--accent);
 }
-.contacts a span {
+.contacts :is(a, .qq) span {
   text-align: right;
   color: var(--muted);
   font:
@@ -1577,10 +1525,10 @@ html.snap-touch {
     left: 1%;
     right: 1%;
   }
-  .contacts a {
+  .contacts :is(a, .qq) {
     gap: 10px;
   }
-  .contacts a span {
+  .contacts :is(a, .qq) span {
     font-size: 14px;
   }
   .profile-grid {
@@ -1702,7 +1650,7 @@ html.snap-touch {
   .contacts {
     margin-top: 24px;
   }
-  .contacts a {
+  .contacts :is(a, .qq) {
     gap: 9px;
     padding: 15px 0;
   }
@@ -1713,7 +1661,7 @@ html.snap-touch {
     width: 20px;
     height: 20px;
   }
-  .contacts a span {
+  .contacts :is(a, .qq) span {
     font-size: 13px;
   }
   .end-line {
@@ -1763,9 +1711,6 @@ html.snap-touch {
   .front .hero .signature h1 {
     font-size: clamp(60px, 17vw, 95px);
   }
-  .front .hero .social {
-    margin-top: 12px;
-  }
   .front .personal {
     padding-top: calc(var(--nav) + 10px);
     padding-bottom: 90px;
@@ -1779,24 +1724,20 @@ html.snap-touch {
   .post-content .row h3 {
     font-size: 16px;
   }
-  .contacts a {
+  .contacts :is(a, .qq) {
     padding: 12px 0;
   }
 }
-.contacts a[data-lobe="1"]:hover,
-.social a[data-lobe="1"]:hover {
+.contacts a[data-lobe="1"]:hover {
   color: #c43e70;
 }
-html[data-theme="dark"] .journal .contacts a[data-lobe="1"]:hover,
-html[data-theme="dark"] .journal .social a[data-lobe="1"]:hover {
+html[data-theme="dark"] .journal .contacts a[data-lobe="1"]:hover {
   color: #ff96be;
 }
-.contacts a[data-lobe="2"]:hover,
-.social a[data-lobe="2"]:hover {
+.contacts a[data-lobe="2"]:hover {
   color: #9a591a;
 }
-html[data-theme="dark"] .journal .contacts a[data-lobe="2"]:hover,
-html[data-theme="dark"] .journal .social a[data-lobe="2"]:hover {
+html[data-theme="dark"] .journal .contacts a[data-lobe="2"]:hover {
   color: #ffc872;
 }
 @media (max-width: 700px) {
@@ -1821,6 +1762,24 @@ html[data-theme="dark"] body {
   color: #fff;
 }
 .brand small { margin-left: 8px; }
+.qq { position: relative; color: inherit; }
+.contacts .qq { width: 100%; text-align: left; }
+.contacts .qq:hover { color: #1177aa; }
+html[data-theme="dark"] .qq:hover { color: #6ccfff; }
+.copied:not(:empty) {
+  pointer-events: none;
+  position: absolute;
+  font: 13px/1.4 "Segoe UI", "Microsoft YaHei", sans-serif;
+  white-space: nowrap;
+  color: var(--paper);
+  background: var(--fg);
+  padding: 7px 11px;
+  border-radius: 8px;
+  bottom: calc(100% + 4px);
+  right: 0;
+  box-shadow: 0 5px 18px #0002;
+}
+.contacts .copied:not(:empty) { bottom: 75%; }
 .prose blockquote { white-space: normal; }
 .prose blockquote > p { margin: 0; }
 .prose h3, .prose h4, .prose h5, .prose h6 {

@@ -13,14 +13,15 @@ const escape = value => value.replaceAll("&","&amp;").replaceAll("<","&lt;")
 const theme = `let t;try{t=localStorage.getItem('chike-color-mode')}catch{}document.documentElement.dataset.theme=(t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches))?"dark":"light";`;
 
 function readProfile() {
-  const { name, bio = "", about = "", github, bilibili, email } = JSON.parse(text("site.json"));
+  const { name, bio = "", about = "", github, bilibili, qq, email } = JSON.parse(text("site.json"));
   if (!name?.trim()) throw Error("site.json 中没有设置昵称");
   for (const [url, host] of [[github, "github.com"], [bilibili, "space.bilibili.com"]]) {
     if (url && (new URL(url).origin !== "https://" + host || !url.startsWith("https://" + host + "/"))) {
       throw Error("个人主页地址应以 https://" + host + "/ 开头");
     }
   }
-  return { name, bio, about, github, bilibili, email };
+  if (qq && !/^\d{5,12}$/.test(qq)) throw Error("请检查 QQ 号码");
+  return { name, bio, about, github, bilibili, qq, email };
 }
 
 function template(render, page, js, css) {
