@@ -5,5 +5,17 @@
   "github": "https://github.com/chichike/",
   "bilibili": "https://space.bilibili.com/2021070935",
   "qq": "2254042429",
-  "email": "oozshoo@163.com"
+  "email": "oozshoo@163.com",
+  "projects": [
+    {
+      "title": "CHIKE Blog",
+      "stack": "TypeScript / React / Markdown",
+      "url": "https://github.com/chichike/chichike.github.io"
+    },
+    {
+      "title": "三叶结动画",
+      "stack": "Canvas 2D / TypeScript",
+      "url": "https://github.com/chichike/chichike.github.io/blob/main/app/Knot.tsx"
+    }
+  ]
 }

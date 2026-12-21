@@ -14,7 +14,11 @@ const archive = dist("archive.html");
 assert.match(archive, /<title>归档 · /);
 assert.match(archive, /class="archive-link" href="\.\/archive.html" aria-current="page"/);
 assert.doesNotMatch(archive, /class="floating-knot"|class="page-rail"|class="opening"/);
-assert.deepEqual([...html.matchAll(/<section [^>]*id="(\w+)"/g)].map(m => m[1]), ["home","posts","about"]);
+assert.deepEqual([...html.matchAll(/<section [^>]*id="(\w+)"/g)].map(m => m[1]), ["home","posts","projects","about"]);
+const projects = html.match(/<section [^>]*id="projects".*?<\/section>/s)[0];
+assert.match(archive, /href="\.\/index.html#\/projects"/);
+assert.equal((projects.match(/href="https:\/\/github.com\//g) || []).length, Math.min(3, page.profile.projects.length));
+assert.doesNotMatch(projects, /data-lobe|mailto:/);
 assert.match(html, /href="\.\/archive.html"/);
 assert.match(about, /href="#\/home">回到首页/);
 assert.doesNotMatch(html, /href="#\/archive"/);
@@ -38,6 +42,7 @@ for (const { entry: { id, date } } of posts) {
   assert.ok(archive.includes('href="./posts/' + encodeURIComponent(id) + '.html"'));
   const article = dist("posts/" + id + ".html");
   assert.match(article, /class="prose"/);
+  assert.match(article, /href="\.\.\/index.html#\/projects"/);
   assert.ok(article.includes('href="../archive.html#' + month + '"'));
 }
 console.log("Verified cover, contacts, archive and", posts.length, demo ? "sample posts." : "published posts.");

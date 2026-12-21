@@ -1,10 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { contentOpacity, followScroll, knotPose, type Anchor } from "./motion";
 
 export const chapters = [
   ["home", "首页"],
   ["posts", "文章"],
+  ["projects", "项目"],
   ["about", "关于"],
 ] as const;
 const last = chapters.length - 1;
@@ -32,6 +34,7 @@ export function useChapters(visible: boolean) {
     const blocks = chapters.map(([key]) => document.getElementById(key)!);
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     const small = matchMedia("(pointer:coarse)");
+    const narrow = matchMedia("(max-width: 700px)");
     let tracking = 0,
       measure = 0,
       initialFrame = 0,
@@ -50,12 +53,18 @@ export function useChapters(visible: boolean) {
       (b) => b.querySelector<HTMLElement>("[data-anchor]")!,
     );
     let tops: number[] = [];
-    let positions: { x: number; y: number; side: number }[] = [];
+    let positions: Anchor[] = [];
+    let anchorTops: number[] = [], overflow: number[] = [];
+    let travel = { position: 0, velocity: 0 };
+    let goal = 0, motionFrame = 0, lastFrame = 0, stageWidth = 1;
+    let destination: number | undefined;
     let painted = -1,
       launch = false;
     function read() {
       if (!live) return;
       tops = offsets();
+      overflow = blocks.map((b) => Math.max(0, b.offsetHeight - innerHeight));
+      stageWidth = Math.max(1, stage.clientWidth);
       positions = anchors.map((el, i) => {
         const r = el.getBoundingClientRect();
         return {
@@ -64,43 +73,60 @@ export function useChapters(visible: boolean) {
           side: r.width,
         };
       });
+      anchorTops = positions.map(p => p.y);
       draw();
+    }
+    function renderKnot() {
+      const pose = knotPose(positions, travel.position, innerHeight, narrow.matches);
+      stage.style.transform =
+        `translate3d(${pose.x}px,${pose.y}px,0) translate(-50%,-50%) ` +
+        `rotate(${pose.rotation}deg) scale(${pose.side / stageWidth})`;
+      stage.style.opacity = String(pose.opacity);
+      stage.style.setProperty("--backdrop", String(pose.backdrop));
+      stage.style.setProperty("--tilt", String(pose.tilt));
+      blocks.forEach((block, index) => {
+        const opacity = contentOpacity(index, travel.position, goal);
+        block.style.opacity = opacity === 1 ? "" : String(opacity);
+      });
+    }
+    function advance(now: number) {
+      motionFrame = 0;
+      if (!live) return;
+      const elapsed = Math.max(0, (now - lastFrame) / 1000);
+      lastFrame = now;
+      travel = followScroll(travel, goal, elapsed);
+      renderKnot();
+      if (travel.position !== goal || travel.velocity)
+        motionFrame = requestAnimationFrame(advance);
     }
     function draw() {
       if (!live || !positions.length) return;
       const y = Math.max(0, scrollY);
       let i = 0;
       while (i < last && y >= tops[i + 1] - 1) i++;
-      const delta = y - tops[i];
-      const distance = i < last ? tops[i + 1] - tops[i] : blocks[i].offsetHeight;
+      const delta = Math.max(0, y - tops[i]);
+      const distance = i < last ? tops[i + 1] - tops[i] : innerHeight;
       const h = Math.min(distance, innerHeight);
       const extra = Math.max(0, distance - h);
       const blend = i === last ? 0 : Math.max(0, Math.min(1, (delta - extra) / h));
       const nearest = blend > 0.47 ? i + 1 : i;
-      const t = reduce.matches
-        ? Number(blend > 0.47)
-        : blend * blend * (3 - 2 * blend);
-      const next = Math.min(i + 1, last);
-      const start = positions[i], end = positions[next];
-      const lerp = (a: number, b: number) => a + (b - a) * t;
-      const angle = [5, 82, 168];
-      // The middle pose stays anchored to the viewport even on long lists.
-      const backdrop = lerp(Number(i === 1), Number(next === 1));
-      const x = lerp(start.x, end.x),
-        top = lerp(start.y - (i === 1 ? 0 : Math.min(delta, extra)), end.y);
-      const scale = lerp(start.side, end.side) / Math.max(1, stage.clientWidth);
-      stage.style.transform =
-        "translate3d(" +
-        x +
-        "px," +
-        top +
-        "px,0) translate(-50%,-50%) rotate(" +
-        lerp(angle[i], angle[next]) +
-        "deg) scale(" +
-        scale +
-        ")";
-      stage.style.opacity = String(0.085 + 0.915 * (1 - backdrop) ** 3);
-      stage.style.setProperty("--backdrop", String(backdrop));
+      goal = reduce.matches ? nearest : i + blend;
+      // Tall chapters scroll their artwork with the text. Only posts stay fixed.
+      positions.forEach((p, index) => {
+        p.y = anchorTops[index] - (index === 1 ? 0 : Math.min(Math.max(y - tops[index], 0), overflow[index]));
+      });
+      if (init || reduce.matches) {
+        cancelAnimationFrame(motionFrame);
+        motionFrame = 0;
+        travel = { position: goal, velocity: 0 };
+        renderKnot();
+      } else if (!motionFrame) {
+        if (travel.position === goal) renderKnot();
+        else {
+          lastFrame = performance.now();
+          motionFrame = requestAnimationFrame(advance);
+        }
+      }
       if (painted !== nearest) {
         painted = nearest;
         setActive(chapters[nearest][0]);
@@ -118,6 +144,7 @@ export function useChapters(visible: boolean) {
     function settle() {
       clearTimeout(timer);
       timer = setTimeout(() => {
+        destination = undefined;
         document.documentElement.classList.remove("chapter-jump");
         if (!live || init || painted < 0 || indexOfChapter(matchSection()) < 0)
           return;
@@ -131,6 +158,7 @@ export function useChapters(visible: boolean) {
     const navigate = (n: number) => {
       if (n < 0 || n > last) return;
       lastJump = performance.now();
+      destination = n;
       if (Math.abs(painted - n) > 1)
         document.documentElement.classList.add("chapter-jump");
       scrollToChapter(chapters[n][0]);
@@ -176,16 +204,16 @@ export function useChapters(visible: boolean) {
       const same = direction === lastDirection;
       lastWheel = now;
       lastDirection = direction;
-      const index = Math.max(0, painted);
+      const index = destination ?? Math.max(0, painted);
       const item = blocks[index].getBoundingClientRect();
       if (
-        now - lastJump < (reduce.matches ? 180 : 520) ||
+        (same && now - lastJump < 175) ||
         (same && gap < 115 && now - lastJump < 1100)
       ) {
         e.preventDefault();
         return;
       }
-      if (item.height > innerHeight + 3) {
+      if (destination === undefined && item.height > innerHeight + 3) {
         const remain = direction > 0 ? item.bottom - innerHeight : -item.top;
         if (remain > 3) {
           e.preventDefault();
@@ -214,7 +242,7 @@ export function useChapters(visible: boolean) {
           e.target.closest("input,textarea,select,[contenteditable],.modes"))
       )
         return;
-      const cur = Math.max(0, painted);
+      const cur = destination ?? Math.max(0, painted);
       let index = -1;
       if (e.key === "Home") index = 0;
       else if (e.key === "End") index = last;
@@ -244,13 +272,15 @@ export function useChapters(visible: boolean) {
     blocks.forEach((b) => resizeObserver.observe(b));
     anchors.forEach((a) => resizeObserver.observe(a));
     body
-      .querySelectorAll(".hero-grid,.post-content,.profile-grid")
+      .querySelectorAll(".hero-grid,.post-content,.project-grid,.profile-grid")
       .forEach((el) => resizeObserver.observe(el));
-    const touch = () =>
+    const touch = () => {
       document.documentElement.classList.toggle(
         "snap-touch",
         small.matches && !reduce.matches,
       );
+      draw();
+    };
     touch();
     body.addEventListener("click", follow);
     window.addEventListener("hashchange", followHistory);
@@ -276,6 +306,7 @@ export function useChapters(visible: boolean) {
       live = false;
       launch = false;
       cancelAnimationFrame(tracking);
+      cancelAnimationFrame(motionFrame);
       cancelAnimationFrame(measure);
       cancelAnimationFrame(initialFrame);
       clearTimeout(timer);

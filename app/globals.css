@@ -1052,7 +1052,7 @@ textarea {
     scroll-behavior: auto !important;
   }
 }
-/* Three chapters share a single canvas. */
+/* Four chapters share a single canvas. */
 html.snap-touch {
   scroll-snap-type: y mandatory;
 }
@@ -1087,6 +1087,9 @@ html.chapter-jump .chapter {
 .front[data-phase="posts"] .atmosphere {
   opacity: 0.34;
 }
+.front[data-phase="about"] .atmosphere {
+  opacity: 0.64;
+}
 .front .chapter {
   position: relative;
   display: grid;
@@ -1101,6 +1104,7 @@ html.chapter-jump .chapter {
   padding: var(--nav) 0;
 }
 .hero-grid,
+.project-grid,
 .profile-grid {
   min-width: 0;
 }
@@ -1144,6 +1148,7 @@ html.chapter-jump .chapter {
   height: 100%;
 }
 .front .hero .signature,
+.front .project-grid,
 .front .profile-grid,
 .front .post-content {
   transition:
@@ -1153,6 +1158,7 @@ html.chapter-jump .chapter {
 @media (min-height: 600px) and (prefers-reduced-motion: no-preference) {
   .front[data-phase]:not([data-phase="home"]) .hero .signature,
   .front[data-phase]:not([data-phase="posts"]) .post-content,
+  .front[data-phase]:not([data-phase="projects"]) .project-grid,
   .front[data-phase]:not([data-phase="about"]) .profile-grid {
     opacity: 0.38;
   }
@@ -1274,7 +1280,7 @@ html.chapter-jump .chapter {
 .post-knot {
   /* Invisible pose marker, measured relative to the article screen. */
   position: absolute;
-  left: calc(50% + 19vw);
+  left: calc(50% - min(18vw, 260px));
   top: 53svh;
   transform: translateX(-50%);
   width: min(100vw, 164svh);
@@ -1321,7 +1327,7 @@ nav .archive-link svg { width: 14px; height: 14px; }
 @media (max-width: 700px) {
   .post-knot {
     width: min(155vw, 88svh);
-    left: calc(50% + 15vw);
+    left: 35%;
   }
   .all-posts { font-size: 14px; }
   nav .archive-link::before { display: none; }
@@ -1366,20 +1372,71 @@ nav .archive-link svg { width: 14px; height: 14px; }
   color: var(--accent);
   background: var(--hint);
 }
+.project-grid,
 .profile-grid {
   display: grid;
-  grid-template-columns: 38% 56%;
-  gap: 6%;
+  grid-template-columns: 46% 46%;
+  gap: 8%;
   align-items: center;
   position: relative;
+}
+.project-content,
+.project-list a > div {
+  min-width: 0;
+}
+.project-content .post-heading {
+  margin-bottom: clamp(26px, 4svh, 48px);
+}
+.project-list {
+  border-top: 1px solid var(--line);
+}
+.project-list a {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: clamp(14px, 1.8vw, 28px);
+  padding: clamp(20px, 3.3svh, 36px) 3px;
+  border-bottom: 1px solid var(--line);
+}
+.project-list h3 {
+  font-size: clamp(23px, 2.3vw, 38px);
+  line-height: 1.25;
+  letter-spacing: -.035em;
+  font-weight: 650;
+}
+.project-list :is(h3,p) { overflow-wrap: anywhere; }
+.project-list p, .project-number {
+  color: var(--muted);
+  font: 14px/1.55 Consolas, Menlo, monospace;
+}
+.project-list p {
+  margin-top: 7px;
+  color: var(--sub);
+}
+.project-number {
+  color: var(--accent);
+  align-self: start;
+  margin-top: .44em;
+}
+.project-list svg {
+  width: 26px;
+  height: 26px;
+  transition: transform .28s ease;
+}
+.project-list a:is(:hover,:focus-visible) { color: var(--accent); }
+.project-list a:is(:hover,:focus-visible) svg { transform: translate(3px,-3px); }
+.project-knot {
+  aspect-ratio: 1;
+  width: min(108%, 63svh);
+  min-width: 0;
+  justify-self: center;
 }
 .front .personal {
   text-align: left;
   padding: calc(var(--nav) + 30px) 3% 112px;
 }
 .profile-grid {
-  grid-template-columns: 48% 44%;
-  gap: 8%;
+  grid-template-columns: 44% 48%;
 }
 .avatar-line {
   display: flex;
@@ -1589,9 +1646,10 @@ nav .archive-link svg { width: 14px; height: 14px; }
     font-size: 14px;
   }
   .profile-grid {
-    grid-template-columns: 54% 40%;
+    grid-template-columns: 40% 54%;
     gap: 6%;
   }
+  .project-grid { grid-template-columns: 51% 43%; gap: 6%; }
 }
 @media (max-width: 810px) {
   .categories {
@@ -1601,9 +1659,10 @@ nav .archive-link svg { width: 14px; height: 14px; }
     width: 14px;
   }
   .profile-grid {
-    grid-template-columns: 56% 40%;
+    grid-template-columns: 40% 56%;
     gap: 4%;
   }
+  .project-list p { font-size: 12px; }
 }
 @media (max-width: 700px) {
   .page-rail {
@@ -1647,17 +1706,24 @@ nav .archive-link svg { width: 14px; height: 14px; }
     padding: clamp(13px, 2.05svh, 21px) 0;
     gap: 6px;
   }
-  .profile-grid {
+  .project-grid, .profile-grid {
     display: flex;
     flex-direction: column;
-    gap: 30px;
-  }
-  .front .personal {
-    padding-bottom: 114px;
-  }
-  .profile-grid {
     gap: 16px;
     align-items: stretch;
+  }
+  .project-knot {
+    width: min(68vw, 31svh);
+    align-self: flex-end;
+    margin-right: 3%;
+  }
+  .project-content .post-heading { margin-bottom: 20px; }
+  .project-number { margin-top: .23em; }
+  .project-list a { padding: clamp(14px, 2.2svh, 21px) 1px; }
+  .project-list p { margin-top: 4px; }
+  .project-list svg { width: 21px; height: 21px; }
+  .front .personal {
+    padding-bottom: 114px;
   }
   .avatar-line {
     gap: 16px;
@@ -1699,7 +1765,8 @@ nav .archive-link svg { width: 14px; height: 14px; }
   }
   .about-knot {
     width: min(58vw, 25svh);
-    align-self: center;
+    align-self: flex-start;
+    margin-left: 4%;
   }
 }
 @media (max-height: 680px) and (min-width: 701px) {
@@ -1723,6 +1790,9 @@ nav .archive-link svg { width: 14px; height: 14px; }
   }
 }
 @media (max-height: 710px) and (max-width: 700px) {
+  .project-knot { width: min(58vw, 26svh); }
+  .project-list a { padding: 12px 0; }
+  .project-list h3 { font-size: 21px; }
   .front .hero .figure {
     width: min(74vw, 34svh);
   }

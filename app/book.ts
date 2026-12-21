@@ -6,6 +6,12 @@ export type Entry = {
   minutes: number;
 };
 
+export type Project = {
+  title: string;
+  stack: string;
+  url: string;
+};
+
 export type Profile = {
   name: string;
   bio: string;
@@ -14,6 +20,7 @@ export type Profile = {
   bilibili?: string;
   qq?: string;
   email?: string;
+  projects: Project[];
 };
 
 export type Article = Entry & {

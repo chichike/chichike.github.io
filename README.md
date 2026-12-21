@@ -1,6 +1,10 @@
 # CHIKE
 
-个人代码博客，使用 Markdown 写作。首页、文章、关于在同一页滚动，[归档](https://chichike.github.io/archive.html) 单独按年月展示，每篇文章都有可直接分享的 HTML 地址。前台包含全文搜索、代码高亮、复制、目录和外观切换。
+个人代码博客，使用 Markdown 写作。首页、文章、[项目](https://chichike.github.io/#/projects)、关于在同一页滚动，[归档](https://chichike.github.io/archive.html) 单独按年月展示，每篇文章都有可直接分享的 HTML 地址。前台包含全文搜索、代码高亮、复制、目录和外观切换。
+
+## 更新项目
+
+在 [site.json](site.json) 的 `projects` 数组里复制一项，改好 `title`（项目名）、`stack`（技术栈）和 `url`（GitHub 仓库或源码文件的 HTTPS 链接）。数组顺序就是展示顺序，每页三项。只有点击链接才会访问 GitHub。
 
 ## 写一篇文章
 
@@ -40,7 +44,7 @@ npm ci --ignore-scripts
 npm run preview
 ```
 
-打开 [本地博客](http://127.0.0.1:8791/)，修改文章后刷新。预览只监听本机。用 `npm run new -- gpio` 在 `drafts/` 生成带当天日期的模板，完成后移入 `posts/`。用 `npm test` 运行测试，`npm run build` 生成 `dist/`。只需托管该目录，无需后台、数据库和令牌。
+打开 [本地博客](http://127.0.0.1:8793/)，修改文章后刷新。预览只监听本机。用 `npm run new -- gpio` 在 `drafts/` 生成带当天日期的模板，完成后移入 `posts/`。用 `npm test` 运行测试，`npm run build` 生成 `dist/`。只需托管该目录，无需后台、数据库和令牌。
 
 ## 自动部署
 

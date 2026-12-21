@@ -13,7 +13,7 @@ const escape = value => value.replaceAll("&","&amp;").replaceAll("<","&lt;")
 const theme = `let t;try{t=localStorage.getItem('chike-color-mode')}catch{}document.documentElement.dataset.theme=(t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches))?"dark":"light";`;
 
 function readProfile() {
-  const { name, bio = "", about = "", github, bilibili, qq, email } = JSON.parse(text("site.json"));
+  const { name, bio = "", about = "", github, bilibili, qq, email, projects = [] } = JSON.parse(text("site.json"));
   if (!name?.trim()) throw Error("site.json 中没有设置昵称");
   for (const [url, host] of [[github, "github.com"], [bilibili, "space.bilibili.com"]]) {
     if (url && (new URL(url).origin !== "https://" + host || !url.startsWith("https://" + host + "/"))) {
@@ -21,7 +21,16 @@ function readProfile() {
     }
   }
   if (qq && !/^\d{5,12}$/.test(qq)) throw Error("请检查 QQ 号码");
-  return { name, bio, about, github, bilibili, qq, email };
+  if (!Array.isArray(projects)) throw Error("site.json 的 projects 应为数组");
+  const links = projects.map(({ title, stack = "", url }, i) => {
+    if (typeof title !== "string" || !title.trim() || typeof stack !== "string" ||
+        typeof url !== "string" || !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+(?:\/[^\s]*)?$/.test(url) ||
+        new URL(url).pathname.split("/").filter(Boolean).length < 2) {
+      throw Error("请检查第 " + (i + 1) + " 个项目的标题、技术栈和 GitHub 仓库链接");
+    }
+    return { title: title.trim(), stack: stack.trim(), url };
+  });
+  return { name, bio, about, github, bilibili, qq, email, projects: links };
 }
 
 function template(render, page, js, css) {
@@ -46,7 +55,7 @@ function template(render, page, js, css) {
 <link rel="icon" type="image/svg+xml" href="${prefix}favicon.svg">
 <script>${theme}</script>
 <link rel="stylesheet" href="${prefix}${css}">
-<noscript><style>.opening,.tools,.page-rail,.categories,.paging,.snippet button,.floating-knot,.figure,.about-knot{display:none!important}.hero-grid{grid-template-columns:1fr}.front .chapter{min-height:auto}</style></noscript>
+<noscript><style>.opening,.tools,.page-rail,.categories,.paging,.snippet button,.floating-knot,[data-anchor]{display:none!important}.front .hero-grid,.front .project-grid,.front .profile-grid{grid-template-columns:1fr}.front .chapter{min-height:auto}</style></noscript>
 </head>
 <body>
 <div id="app">${render(page)}</div>

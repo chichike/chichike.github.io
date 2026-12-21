@@ -102,8 +102,10 @@ export default function Knot({ night }: { night: boolean }) {
       ctx.save();
       ctx.translate(size * 0.5, size * 0.473);
       ctx.scale(scale, scale);
-      const ax = 0.29 + Math.sin(t * 0.31) * 0.13 + dy,
-        ay = -0.25 + Math.cos(t * 0.37) * 0.19 + dx,
+      const tilt = Number(stage?.style.getPropertyValue("--tilt") || 0);
+      const perspective = 0.022 + Math.abs(tilt) * 0.014;
+      const ax = 0.29 + Math.sin(t * 0.31) * 0.13 + dy + tilt * 0.38,
+        ay = -0.25 + Math.cos(t * 0.37) * 0.19 + dx + tilt * 1.04,
         az = -0.39 + Math.sin(t * 0.245) * 0.2;
       const c = Math.cos(ax),
         s = Math.sin(ax),
@@ -128,7 +130,7 @@ export default function Knot({ night }: { night: boolean }) {
       for (const {
         m: [x, y, z],
       } of projected) {
-        ctx.lineTo(x * (1 + 0.022 * z), y * (1 + 0.022 * z));
+        ctx.lineTo(x * (1 + perspective * z), y * (1 + perspective * z));
       }
       ctx.closePath();
       ctx.lineWidth = 1.05;
@@ -138,12 +140,12 @@ export default function Knot({ night }: { night: boolean }) {
       ctx.lineJoin = "round";
       for (const { ring, m, n, index } of sorted) {
         const [x, y, z] = m;
-        const f = 1 + 0.022 * z;
+        const f = 1 + perspective * z;
         ctx.beginPath();
         for (let k = 0; k < segments; k++) {
           const [rx, ry, rz] = rotate(ring[k]);
-          const a = rx * (1 + rz * 0.022),
-            b = ry * (1 + rz * 0.022);
+          const a = rx * (1 + rz * perspective),
+            b = ry * (1 + rz * perspective);
           if (!k) ctx.moveTo(a, b);
           else ctx.lineTo(a, b);
         }
@@ -199,7 +201,8 @@ export default function Knot({ night }: { night: boolean }) {
     }
     function tick(now: number) {
       if (!active || reduced.matches) return;
-      if (now - last >= 40) {
+      const turning = Math.abs(Number(stage?.style.getPropertyValue("--tilt") || 0)) > .01;
+      if (now - last >= (turning ? 15 : 40)) {
         const backdrop = Number(stage?.style.getPropertyValue("--backdrop") || 0);
         elapsed += Math.min(60, now - last) * (1 - 0.78 * backdrop);
         last = now;

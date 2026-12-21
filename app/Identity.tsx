@@ -181,6 +181,7 @@ export function Personal({ info }: { info: Profile }) {
   return (
     <section id="about" className="personal chapter" aria-label="关于">
       <div className="profile-grid">
+        <div className="about-knot" data-anchor="" aria-hidden="true" />
         <div className="contact-card">
           <div className="avatar-line">
             <img
@@ -240,7 +241,6 @@ export function Personal({ info }: { info: Profile }) {
             )}
           </div>
         </div>
-        <div className="about-knot" data-anchor="" aria-hidden="true" />
       </div>
       <footer className="end-line">
         <a href="#/home">

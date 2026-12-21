@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Menu, Search, X } from "lucide-react";
 import { Appearance, useAppearance } from "./Appearance";
-import { articleUrl, type Entry, type Page } from "./book";
+import { articleUrl, type Entry, type Page, type Project } from "./book";
 import { chapters, PageLinks, useChapters } from "./Flow";
 import Archive from "./Archive";
 import { Landing, Mark, Opening, Personal } from "./Identity";
@@ -124,6 +124,38 @@ function PostList({ posts }: { posts: Entry[] }) {
   );
 }
 
+function Projects({ items }: { items: Project[] }) {
+  const [page, setPage] = useState(0);
+  const size = 3;
+  const start = page * size;
+  return (
+    <section id="projects" className="chapter projects" aria-label="项目">
+      <div className="project-grid">
+        <div className="project-content">
+          <div className="post-heading">
+            <h2>项目<span className="dot" /></h2>
+          </div>
+          <div className="project-list">
+            {items.slice(start, start + size).map((item, i) => (
+              <a key={item.url} href={item.url} target="_blank" rel="noopener noreferrer">
+                <span className="project-number" aria-hidden="true">{String(start + i + 1).padStart(2, "0")}</span>
+                <div>
+                  <h3>{item.title}</h3>
+                  {item.stack && <p>{item.stack}</p>}
+                </div>
+                <ArrowUpRight aria-hidden="true" />
+              </a>
+            ))}
+          </div>
+          {!items.length && <Empty text="暂无项目" />}
+          <PageLinks current={page} count={Math.ceil(items.length / size)} select={setPage} />
+        </div>
+        <div className="project-knot" data-anchor="" aria-hidden="true" />
+      </div>
+    </section>
+  );
+}
+
 export default function Journal({ profile, posts, article, archive, searchFile, demo }: Page) {
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState(false);
@@ -203,6 +235,7 @@ export default function Journal({ profile, posts, article, archive, searchFile, 
           <>
             <Landing info={profile} />
             <PostList posts={posts} />
+            <Projects items={profile.projects} />
             <Personal info={profile} />
           </>
         )}
