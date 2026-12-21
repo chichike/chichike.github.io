@@ -11,6 +11,8 @@ const page = JSON.parse(html.match(/<script id="page" type="application\/json">(
 const cover = html.match(/<section [^>]*id="home".*?<\/section>/s)[0];
 const about = html.match(/<section [^>]*id="about".*?<\/section>/s)[0];
 const archive = dist("archive.html");
+assert.match(html, /class="opening" aria-label="跳过开场"/);
+assert.match(html, /"#\/home"\]\.includes\(location.hash\)/);
 assert.match(archive, /<title>归档 · /);
 assert.match(archive, /class="archive-link" href="\.\/archive.html" aria-current="page"/);
 assert.doesNotMatch(archive, /class="floating-knot"|class="page-rail"|class="opening"/);

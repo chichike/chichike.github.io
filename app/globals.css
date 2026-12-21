@@ -273,6 +273,9 @@ nav a[aria-current]:after {
   display: inline-flex;
   border: 1px solid var(--line);
 }
+.skip-opening .opening {
+  display: none;
+}
 .opening {
   position: fixed;
   inset: 0;
@@ -283,6 +286,7 @@ nav a[aria-current]:after {
   place-items: center;
   background: linear-gradient(128deg, #13152c, #2436c9 70%, #4d67eb);
   color: white;
+  will-change: transform;
   animation: curtain 1.68s cubic-bezier(0.76, 0, 0.21, 1) both;
 }
 .opening-name {
@@ -295,9 +299,10 @@ nav a[aria-current]:after {
   overflow: hidden;
 }
 .opening .mark {
-  width: 1.05em;
-  height: 1.05em;
-  margin-right: 0.32em;
+  width: 1.25em;
+  height: 1.25em;
+  margin-right: 0.21em;
+  translate: 0 -0.105em;
   animation: markon 0.6s ease-out both;
 }
 .opening-name span {
@@ -307,10 +312,10 @@ nav a[aria-current]:after {
 @keyframes curtain {
   0%,
   57% {
-    clip-path: inset(0);
+    transform: translate3d(0,0,0);
   }
   100% {
-    clip-path: inset(0 0 100% 0);
+    transform: translate3d(0,-100%,0);
     visibility: hidden;
   }
 }
@@ -1247,11 +1252,6 @@ html.chapter-jump .chapter {
 }
 .modes button svg:last-child:not(:first-child) {
   margin-left: auto;
-}
-.opening .mark {
-  width: 1.25em;
-  height: 1.25em;
-  margin-right: 0.21em;
 }
 .post-content {
   width: 100%;

@@ -29,7 +29,7 @@ export function serve(dir) {
 
 if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
   const demo = process.argv.includes("--demo");
-  const port = demo ? 8794 : 8793;
+  const port = demo ? 8796 : 8795;
   const origin = "http://127.0.0.1:" + port + "/";
   const dir = await buildSite({ demo });
   let timer, pending = Promise.resolve();

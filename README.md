@@ -44,7 +44,7 @@ npm ci --ignore-scripts
 npm run preview
 ```
 
-打开 [本地博客](http://127.0.0.1:8793/)，修改文章后刷新。预览只监听本机。用 `npm run new -- gpio` 在 `drafts/` 生成带当天日期的模板，完成后移入 `posts/`。用 `npm test` 运行测试，`npm run build` 生成 `dist/`。只需托管该目录，无需后台、数据库和令牌。
+打开 [本地博客](http://127.0.0.1:8795/)，修改文章后刷新。预览只监听本机。用 `npm run new -- gpio` 在 `drafts/` 生成带当天日期的模板，完成后移入 `posts/`。用 `npm test` 运行测试，`npm run build` 生成 `dist/`。只需托管该目录，无需后台、数据库和令牌。
 
 ## 自动部署
 

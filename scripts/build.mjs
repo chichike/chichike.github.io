@@ -11,6 +11,8 @@ const text = file => readFileSync(join(root, file), "utf8");
 const escape = value => value.replaceAll("&","&amp;").replaceAll("<","&lt;")
   .replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const theme = `let t;try{t=localStorage.getItem('chike-color-mode')}catch{}document.documentElement.dataset.theme=(t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches))?"dark":"light";`;
+// Set before the first paint so a deep link never flashes the curtain while JS loads.
+const opening = `if(!["","#/","#home","#/home"].includes(location.hash))document.documentElement.classList.add("skip-opening");`;
 
 function readProfile() {
   const { name, bio = "", about = "", github, bilibili, qq, email, projects = [] } = JSON.parse(text("site.json"));
@@ -53,7 +55,7 @@ function template(render, page, js, css) {
 <meta property="og:title" content="${title}">
 <meta property="og:type" content="${article ? "article" : "website"}">
 <link rel="icon" type="image/svg+xml" href="${prefix}favicon.svg">
-<script>${theme}</script>
+<script>${theme}${article || page.archive ? "" : opening}</script>
 <link rel="stylesheet" href="${prefix}${css}">
 <noscript><style>.opening,.tools,.page-rail,.categories,.paging,.snippet button,.floating-knot,[data-anchor]{display:none!important}.front .hero-grid,.front .project-grid,.front .profile-grid{grid-template-columns:1fr}.front .chapter{min-height:auto}</style></noscript>
 </head>

@@ -18,8 +18,9 @@ const center = (u: number): Point => [
   Math.cos(u) - 2 * Math.cos(2 * u),
   -1.04 * Math.sin(3 * u),
 ];
-const count = 198,
-  segments = 84;
+const count = 198;
+// Keep the chord error of each ring below half a pixel at full resolution.
+const segments = 44;
 function mesh() {
   const points = [];
   for (let i = 0; i < count; i++) {
@@ -35,14 +36,11 @@ function mesh() {
     const ring: Point[] = [];
     for (let j = 0; j < segments; j++) {
       const v = (TAU * j) / segments;
-      ring.push(
-        centerline.map(
-          (p, k) =>
-            p + 0.712 * (axis[k] * Math.cos(v) + normal[k] * Math.sin(v)),
-        ) as Point,
-      );
+      ring.push(centerline.map((p, k) =>
+        p + .712 * (axis[k] * Math.cos(v) + normal[k] * Math.sin(v))) as Point);
     }
-    points.push({ ring, centerline, tangent });
+    points.push({ ring, centerline, tangent, index: i,
+      m: [0, 0, 0] as Point, n: [0, 0, 0] as Point });
   }
   return points;
 }
@@ -54,6 +52,8 @@ export default function Knot({ night }: { night: boolean }) {
     if (!ctx) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const rings = mesh();
+    const sorted = rings.slice();
+    const point: Point = [0, 0, 0];
     const stage = canvas.closest<HTMLElement>(".floating-knot");
     // Each link lights a lobe. QQ gives all three a shared accent.
     const emphasis = [0, 0, 0];
@@ -75,7 +75,7 @@ export default function Knot({ night }: { night: boolean }) {
       }
     };
     let frame = 0,
-      last = -100,
+      last = 0,
       active = true,
       elapsed = 0,
       targetX = 0,
@@ -113,41 +113,36 @@ export default function Knot({ night }: { night: boolean }) {
         sy = Math.sin(ay),
         cz = Math.cos(az),
         sz = Math.sin(az);
-      const rotate = ([x, y, z]: Point): Point => {
+      const rotate = ([x, y, z]: Point, result: Point) => {
         const y1 = c * y - s * z,
           z1 = s * y + c * z,
           x2 = cy * x + sy * z1;
-        return [cz * x2 - sz * y1, sz * x2 + cz * y1, cy * z1 - sy * x];
+        result[0] = cz * x2 - sz * y1;
+        result[1] = sz * x2 + cz * y1;
+        result[2] = cy * z1 - sy * x;
       };
-      const projected = rings.map(({ ring, centerline, tangent }, index) => ({
-        index,
-        ring,
-        m: rotate(centerline),
-        n: rotate(tangent),
-      }));
       // A continuous inner tube is visible through the gaps between sections.
       ctx.beginPath();
-      for (const {
-        m: [x, y, z],
-      } of projected) {
+      for (const { centerline, tangent, m, n } of rings) {
+        rotate(centerline, m);
+        rotate(tangent, n);
+        const [x, y, z] = m;
         ctx.lineTo(x * (1 + perspective * z), y * (1 + perspective * z));
       }
       ctx.closePath();
       ctx.lineWidth = 1.05;
       ctx.strokeStyle = night ? "#3839aa" : "#202691";
       ctx.stroke();
-      const sorted = projected.sort((a, b) => a.m[2] - b.m[2]);
+      sorted.sort((a, b) => a.m[2] - b.m[2]);
       ctx.lineJoin = "round";
       for (const { ring, m, n, index } of sorted) {
         const [x, y, z] = m;
         const f = 1 + perspective * z;
         ctx.beginPath();
-        for (let k = 0; k < segments; k++) {
-          const [rx, ry, rz] = rotate(ring[k]);
-          const a = rx * (1 + rz * perspective),
-            b = ry * (1 + rz * perspective);
-          if (!k) ctx.moveTo(a, b);
-          else ctx.lineTo(a, b);
+        for (const vertex of ring) {
+          rotate(vertex, point);
+          const depth = 1 + point[2] * perspective;
+          ctx.lineTo(point[0] * depth, point[1] * depth);
         }
         ctx.closePath();
         const nx = n[0],
@@ -167,8 +162,10 @@ export default function Knot({ night }: { night: boolean }) {
         g.addColorStop(1, night ? "#4f7cff" : "#3335da");
         ctx.fillStyle = g;
         ctx.fill();
-        ctx.fillStyle = "rgba(10,8,75," + (1 - light) * 0.37 + ")";
+        ctx.fillStyle = "#0a084b";
+        ctx.globalAlpha = (1 - light) * 0.37;
         ctx.fill();
+        ctx.globalAlpha = 1;
         const group = Math.floor(index / (count / 3));
         const strength =
           emphasis[group] *
@@ -200,25 +197,29 @@ export default function Knot({ night }: { night: boolean }) {
       ctx.restore();
     }
     function tick(now: number) {
-      if (!active || reduced.matches) return;
-      const turning = Math.abs(Number(stage?.style.getPropertyValue("--tilt") || 0)) > .01;
-      if (now - last >= (turning ? 15 : 40)) {
-        const backdrop = Number(stage?.style.getPropertyValue("--backdrop") || 0);
-        elapsed += Math.min(60, now - last) * (1 - 0.78 * backdrop);
-        last = now;
-        dx += (targetX * (1 - backdrop) - dx) * 0.08;
-        dy += (targetY * (1 - backdrop) - dy) * 0.08;
-        for (let k = 0; k < 3; k++)
-          emphasis[k] += (Number(k === selected || selected === 3) - emphasis[k]) * 0.29;
-        paint(elapsed / 1000);
-      }
+      if (!active || reduced.matches || document.hidden) return;
+      // Follow the display refresh rate. Express easing in time so mouse and
+      // link responses stay consistent on both 60 Hz and high-refresh screens.
+      const dt = Math.max(0, Math.min(60, now - last));
+      last = now;
+      const backdrop = Number(stage?.style.getPropertyValue("--backdrop") || 0);
+      elapsed += dt * (1 - 0.78 * backdrop);
+      const follow = 1 - Math.exp(-dt / 285);
+      const glow = 1 - Math.exp(-dt / 115);
+      dx += (targetX * (1 - backdrop) - dx) * follow;
+      dy += (targetY * (1 - backdrop) - dy) * follow;
+      for (let k = 0; k < 3; k++)
+        emphasis[k] += (Number(k === selected || selected === 3) - emphasis[k]) * glow;
+      paint(elapsed / 1000);
       frame = requestAnimationFrame(tick);
     }
     function restart() {
       cancelAnimationFrame(frame);
+      if (!active || document.hidden) return;
       resize();
+      last = performance.now();
       paint(elapsed / 1000);
-      if (active && !reduced.matches) frame = requestAnimationFrame(tick);
+      if (!reduced.matches) frame = requestAnimationFrame(tick);
     }
     const move = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
@@ -226,6 +227,7 @@ export default function Knot({ night }: { night: boolean }) {
       targetY = (0.5 - e.clientY / innerHeight) * 0.45;
     };
     const observer = new IntersectionObserver(([item]) => {
+      if (active === item.isIntersecting) return;
       active = item.isIntersecting;
       restart();
     });
@@ -234,7 +236,7 @@ export default function Knot({ night }: { night: boolean }) {
     window.addEventListener("focusin", highlight);
     const bounds = new ResizeObserver(restart);
     bounds.observe(canvas);
-    restart();
+    document.addEventListener("visibilitychange", restart);
     reduced.addEventListener("change", restart);
     window.addEventListener("pointermove", move, { passive: true });
     return () => {
@@ -244,6 +246,7 @@ export default function Knot({ night }: { night: boolean }) {
       window.removeEventListener("pointerover", highlight);
       window.removeEventListener("focusin", highlight);
       bounds.disconnect();
+      document.removeEventListener("visibilitychange", restart);
       window.removeEventListener("pointermove", move);
       reduced.removeEventListener("change", restart);
     };

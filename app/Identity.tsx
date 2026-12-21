@@ -85,32 +85,37 @@ function QQ({ number }: { number: string }) {
 export function Opening({ name }: { name: string }) {
   const [show, set] = useState(true);
   useEffect(() => {
-    if (
-      matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      location.hash
-    ) {
-      queueMicrotask(() => set(false));
+    if (!show) return;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const dismiss = () => set(false);
+    if (reduced.matches || document.documentElement.classList.contains("skip-opening")) {
+      queueMicrotask(dismiss);
       return;
     }
-    const dismiss = () => set(false);
-    const id = setTimeout(dismiss, 1780);
+    // The CSS animation may have finished before a slow script hydrated.
+    const id = setTimeout(dismiss, 1900);
+    reduced.addEventListener("change", dismiss);
     window.addEventListener("keydown", dismiss);
     window.addEventListener("wheel", dismiss);
     window.addEventListener("touchstart", dismiss);
     window.addEventListener("hashchange", dismiss);
     return () => {
       clearTimeout(id);
+      reduced.removeEventListener("change", dismiss);
       window.removeEventListener("keydown", dismiss);
       window.removeEventListener("wheel", dismiss);
       window.removeEventListener("touchstart", dismiss);
       window.removeEventListener("hashchange", dismiss);
     };
-  }, []);
+  }, [show]);
   return show ? (
     <button
       className="opening"
       aria-label="跳过开场"
       onClick={() => set(false)}
+      onAnimationEnd={event => {
+        if (event.target === event.currentTarget) set(false);
+      }}
     >
       <span className="opening-name">
         <Mark />
